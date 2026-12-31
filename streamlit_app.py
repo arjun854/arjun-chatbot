@@ -1,142 +1,116 @@
 import streamlit as st
 import pandas as pd
-from pathlib import Path
 import re
+from pathlib import Path
 
-st.set_page_config(page_title="Neera | WCD Helpdesk", page_icon="🤖", layout="centered")
+st.set_page_config(page_title="Neera | WCD Delhi", page_icon="🤖", layout="centered")
 
 st.markdown("""
 <style>
-.stApp {background:#f3f6fb;}
-[data-testid="stHeader"]{background:transparent;}
-.block-container{max-width:430px!important;padding:0!important;margin:18px auto 28px!important;}
-section[data-testid="stMain"]{padding:0!important;}
-/* Compact, website-style chatbot card */
-.neera-shell{background:#fff;border:1px solid #dce5f0;border-radius:18px;overflow:hidden;
- box-shadow:0 12px 32px rgba(24,55,95,.16);}
-.neera-head{background:linear-gradient(115deg,#124c91,#176cb5);color:#fff;padding:15px 16px;
- display:flex;align-items:center;gap:12px;}
-.neera-logo{height:43px;width:43px;border-radius:50%;background:#fff;color:#145da0;
- display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;}
-.neera-name{font-weight:750;font-size:18px;line-height:1.25;}
-.neera-sub{font-size:11px;opacity:.9;margin-top:3px;}
-.neera-body{padding:15px 14px 10px;background:#fff;}
-.botmsg{display:flex;gap:8px;align-items:flex-start;margin:9px 0 15px;}
-.botmini{height:28px;width:28px;border-radius:50%;background:#e8f2fc;display:flex;
- align-items:center;justify-content:center;flex-shrink:0;font-size:15px;}
+.stApp{background:#f3f6fb;}
+.block-container{max-width:420px!important;padding:0!important;margin:16px auto!important;}
+.neera{background:#fff;border:1px solid #dce5f0;border-radius:18px;overflow:hidden;
+ box-shadow:0 12px 30px rgba(20,50,90,.15);}
+.head{background:linear-gradient(115deg,#124c91,#176cb5);color:white;padding:15px;
+ display:flex;gap:11px;align-items:center;}
+.avatar{width:42px;height:42px;background:#fff;color:#145da0;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-size:22px;}
+.name{font-size:18px;font-weight:750;line-height:1.2;}
+.sub{font-size:11px;opacity:.9;margin-top:3px;}
+.body{padding:14px;background:white;}
+.bot{display:flex;gap:8px;margin:8px 0 14px;align-items:flex-start;}
+.mini{height:27px;width:27px;background:#e8f2fc;border-radius:50%;display:flex;
+ align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
 .bubble{background:#f0f5fa;border:1px solid #e2eaf3;border-radius:4px 13px 13px 13px;
  padding:10px 12px;font-size:13px;line-height:1.5;color:#23374f;}
-.userline{display:flex;justify-content:flex-end;margin:10px 0;}
-.userbubble{background:#1767b0;color:#fff;border-radius:13px 4px 13px 13px;
+.user{display:flex;justify-content:flex-end;margin:10px 0;}
+.userbubble{background:#1767b0;color:white;border-radius:13px 4px 13px 13px;
  padding:9px 12px;font-size:12px;max-width:85%;}
-.wcd-label{font-size:10px;color:#6c7d91;text-transform:uppercase;letter-spacing:.7px;
+.label{font-size:10px;color:#6c7d91;text-transform:uppercase;letter-spacing:.7px;
  font-weight:700;margin:10px 0 7px;}
-.neera-foot{background:#f5f8fc;border-top:1px solid #e3eaf3;padding:11px 14px;
- text-align:center;color:#687a91;font-size:10px;}
-div[data-testid="stSelectbox"] label,div[data-testid="stTextInput"] label{font-size:12px;color:#435872;}
+.foot{background:#f5f8fc;border-top:1px solid #e3eaf3;padding:11px;text-align:center;
+ color:#687a91;font-size:10px;}
 div.stButton>button{width:100%;text-align:left;border:1px solid #dce6f1;background:#fff;
- color:#23405f;border-radius:11px;padding:9px 11px;font-size:12px;min-height:39px;}
+ color:#23405f;border-radius:11px;padding:8px 10px;font-size:12px;min-height:38px;}
 div.stButton>button:hover{border-color:#1767b0;background:#f0f7ff;color:#124c91;}
 div[data-testid="stExpander"]{border:1px solid #dce6f1;border-radius:10px;background:white;}
 div[data-testid="stExpander"] summary p{font-size:12px!important;}
-.stCaption{font-size:10px;}
 @media(max-width:500px){.block-container{max-width:100%!important;margin:0!important;}
-.neera-shell{border-radius:0;border-left:0;border-right:0;min-height:90vh;}}
+.neera{border-radius:0;min-height:95vh;}}
 </style>
 """, unsafe_allow_html=True)
 
+# This app uses only the uploaded WCD CSV data file.
+CSV_FILE = "Women & Child Development Department(1).csv"
+if not Path(CSV_FILE).exists():
+    CSV_FILE = "Women & Child Development Department.csv"
+
+try:
+    data = pd.read_csv(CSV_FILE)
+    data.columns = [str(c).strip() for c in data.columns]
+except Exception as exc:
+    st.error(f"Could not load the WCD FAQ CSV: {exc}")
+    st.stop()
+
+required = {"Question", "Answer", "Class"}
+if not required.issubset(data.columns):
+    st.error("CSV must contain Question, Answer and Class columns.")
+    st.stop()
+
+data = data.dropna(subset=["Question", "Answer"]).copy()
+data["Question"] = data["Question"].astype(str).str.strip()
+data["Answer"] = data["Answer"].astype(str).str.strip()
+data["Class"] = data["Class"].astype(str).str.strip()
+schemes = data["Class"].drop_duplicates().tolist()
+
 st.markdown("""
-<div class="neera-shell">
-  <div class="neera-head">
-    <div class="neera-logo">🤖</div>
-    <div>
-      <div class="neera-name">Neera</div>
-      <div class="neera-sub">WCD Department · Citizen Helpdesk</div>
-      <div class="neera-sub">● Online assistance · 24×7</div>
-    </div>
-  </div>
-  <div class="neera-body">
-    <div class="botmsg"><div class="botmini">🤖</div><div class="bubble">
-    Namaste! Welcome to the Women &amp; Child Development Department, Delhi.<br>
-    How may I assist you today?</div></div>
-  </div>
+<div class="neera">
+ <div class="head">
+  <div class="avatar">🤖</div>
+  <div><div class="name">Neera</div>
+  <div class="sub">Women &amp; Child Development Department, Delhi</div>
+  <div class="sub">Citizen FAQ Helpdesk · 24×7</div></div>
+ </div>
+ <div class="body">
+  <div class="bot"><div class="mini">🤖</div><div class="bubble">
+  Namaste! Welcome to WCD Delhi.<br>Choose a scheme or enter a keyword to find answers from the department FAQ.</div></div>
+ </div>
 </div>
 """, unsafe_allow_html=True)
 
-# Load the uploaded department FAQ file from repository root or csv_files/
-possible = [
-    Path("Women & Child Development Department.csv"),
-    Path("csv_files") / "Women & Child Development Department.csv",
-]
-csv_path = next((p for p in possible if p.exists()), None)
-faq = pd.DataFrame()
+st.markdown('<div class="label">Select a scheme</div>', unsafe_allow_html=True)
+scheme = st.selectbox("Scheme", ["All schemes"] + schemes, label_visibility="collapsed")
+filtered = data if scheme == "All schemes" else data[data["Class"] == scheme]
 
-if csv_path:
-    try:
-        faq = pd.read_csv(csv_path)
-        faq.columns = [str(c).strip() for c in faq.columns]
-    except Exception:
-        faq = pd.DataFrame()
-else:
-    folder = Path("csv_files")
-    if folder.exists():
-        for p in folder.glob("*.csv"):
-            try:
-                df = pd.read_csv(p)
-                df.columns = [str(c).strip() for c in df.columns]
-                if {"Question", "Answer"}.issubset(df.columns):
-                    faq, csv_path = df, p
-                    break
-            except Exception:
-                pass
+if scheme != "All schemes":
+    st.markdown(f'<div class="user"><div class="userbubble">{scheme}</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="bot"><div class="mini">🤖</div><div class="bubble">Please select a question or search within this scheme.</div></div>', unsafe_allow_html=True)
 
-st.markdown('<div class="wcd-label">Choose a service</div>', unsafe_allow_html=True)
-service = st.selectbox(
-    "Service",
-    ["Select a service", "Department Schemes & Benefits", "Women Welfare", "Child Welfare",
-     "Eligibility & Required Documents", "Application / Process Information", "General FAQ"],
-    label_visibility="collapsed",
-)
-if service != "Select a service":
-    st.markdown(f'<div class="userline"><div class="userbubble">{service}</div></div>', unsafe_allow_html=True)
-    st.markdown('<div class="botmsg"><div class="botmini">🤖</div><div class="bubble">Please choose a topic or search your question below.</div></div>', unsafe_allow_html=True)
-
-if not faq.empty and {"Question", "Answer"}.issubset(faq.columns):
-    filtered = faq.copy()
-    if "Class" in filtered.columns and service not in ["Select a service", "General FAQ"]:
-        # Match the selected service against category labels where possible.
-        terms = service.lower().split()
-        matched = filtered[filtered["Class"].astype(str).str.lower().apply(
-            lambda x: any(t in x for t in terms if len(t) > 3))]
-        if not matched.empty:
-            filtered = matched
-
-    query = st.text_input("Search", placeholder="Type your question or keyword…", label_visibility="collapsed")
-    if query.strip():
-        q = query.strip()
-        mask = filtered["Question"].astype(str).str.contains(q, case=False, regex=False, na=False)
-        if not mask.any():
-            terms = [x for x in re.split(r"\\s+", q) if len(x) > 2]
-            mask = filtered["Question"].astype(str).apply(lambda x: any(t.lower() in x.lower() for t in terms))
-        results = filtered[mask].head(8)
-        st.markdown('<div class="botmsg"><div class="botmini">🤖</div><div class="bubble">Here are the matching FAQs:</div></div>', unsafe_allow_html=True)
-        if results.empty:
-            st.info("No matching question found. Try another keyword.")
-        else:
-            for _, row in results.iterrows():
-                with st.expander(str(row["Question"])):
-                    st.write(str(row["Answer"]))
+search = st.text_input("Search FAQ", placeholder="Type a question or keyword…", label_visibility="collapsed")
+if search.strip():
+    terms = [t for t in re.split(r"\\s+", search.strip()) if len(t) > 1]
+    qmask = filtered["Question"].str.contains(search.strip(), case=False, regex=False, na=False)
+    if not qmask.any():
+        qmask = filtered["Question"].apply(lambda q: any(t.lower() in q.lower() for t in terms))
+    results = filtered[qmask]
+    if results.empty:
+        st.markdown('<div class="bot"><div class="mini">🤖</div><div class="bubble">I could not find a matching FAQ. Try another keyword or scheme.</div></div>', unsafe_allow_html=True)
     else:
-        st.markdown('<div class="wcd-label">Frequently asked questions</div>', unsafe_allow_html=True)
-        for _, row in filtered.head(6).iterrows():
-            with st.expander(str(row["Question"])):
-                st.write(str(row["Answer"]))
+        st.markdown('<div class="bot"><div class="mini">🤖</div><div class="bubble">Here are the matching questions:</div></div>', unsafe_allow_html=True)
+        for _, row in results.iterrows():
+            with st.expander(row["Question"]):
+                st.write(row["Answer"])
+                st.caption("Scheme: " + row["Class"])
 else:
-    st.warning("WCD FAQ CSV not found. Add it to the project root or csv_files folder. Required columns: Question and Answer.")
+    st.markdown('<div class="label">Frequently asked questions</div>', unsafe_allow_html=True)
+    for _, row in filtered.head(7).iterrows():
+        with st.expander(row["Question"]):
+            st.write(row["Answer"])
+            st.caption("Scheme: " + row["Class"])
 
 st.markdown("""
-<div class="neera-foot">
-  Women &amp; Child Development Department, GNCTD<br>
-  Neera Digital Helpdesk · Information based on departmental FAQs
+<div class="foot">
+Women &amp; Child Development Department · Government of NCT of Delhi<br>
+Neera FAQ assistant · Answers are shown from the uploaded department CSV
 </div>
 """, unsafe_allow_html=True)
