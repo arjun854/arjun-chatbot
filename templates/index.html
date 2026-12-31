@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat-container {
+            width: 450px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            background: #007bff;
+            color: #fff;
+            padding: 15px;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .chat-box {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            border-bottom: 1px solid #ddd;
+        }
+        .chat-box div {
+            margin-bottom: 10px;
+        }
+        .chat-box .bot {
+            color: #333;
+            background: #e9f5ff;
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .chat-box .user {
+            text-align: right;
+            color: #fff;
+            background: #007bff;
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .chat-input-area {
+            display: flex;
+            padding: 10px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 5px;
+            font-size: 16px;
+        }
+        .chat-input-area button {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .chat-input-area button:hover {
+            background: #0056b3;
+        }
+        .chat-options {
+            margin-top: 10px;
+        }
+        .chat-options button {
+            background: #28a745;
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .chat-options button:hover {
+            background: #218838;
+        }
+        select {
+            padding: 10px;
+            font-size: 16px;
+            width: 100%;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .select-btn {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        .select-btn:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">Interactive Chatbot</div>
+        <div class="chat-box" id="chat-box"></div>
+        <div class="chat-input-area">
+            <input type="text" id="user-input" placeholder="Type here..." />
+            <button id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        const files = {{ files|tojson }};  // Files available for selection
+        let currentIndex = 0;  // Current question index
+        let userChoosingFile = true;  // Whether the user is selecting a file
+        let userChoosingClass = false;  // Whether the user is choosing a class
+        let questionsAvailable = [];  // Stores questions displayed by the bot
+        let availableClasses = [];  // Store available classes
+        let isFirstMessage = true;  // Flag to track if it's the first message from the user
+
+        // Function to append messages to the chatbox
+        function appendMessage(message, sender) {
+            const messageHTML = `<div class="${sender}">${message}</div>`;
+            $('#chat-box').append(messageHTML);
+            $('#chat-box').scrollTop($('#chat-box')[0].scrollHeight);  // Scroll to bottom
+        }
+
+        // Display file options as a dropdown
+        function displayFileOptions() {
+            appendMessage("Bot: Hello! Please select an option from the list below to proceed:", "bot");
+            let selectHTML = '<select id="file-select">';
+            files.forEach((file, index) => {
+                selectHTML += `<option value="${index}">${file}</option>`;
+            });
+            selectHTML += '</select>';
+            selectHTML += '<button id="submit-select" class="select-btn">Submit</button>';
+            appendMessage(selectHTML, "bot");
+        }
+
+        // Display class options if they are available
+        function displayClassOptions() {
+            appendMessage("Bot: Please choose from the list below:", "bot");
+            let selectHTML = '<select id="class-select">';
+            availableClasses.forEach((className) => {
+                selectHTML += `<option value="${className}">${className}</option>`;
+            });
+            selectHTML += '</select>';
+            selectHTML += '<button id="submit-class-select" class="select-btn">Submit</button>';
+            appendMessage(selectHTML, "bot");
+        }
+
+        // Disable dropdown selection after submission
+        function disableSelection() {
+            $('#file-select').prop('disabled', true);  // Disable file dropdown
+            $('#submit-select').prop('disabled', true);  // Disable submit button
+            $('#class-select').prop('disabled', true);  // Disable class dropdown
+            $('#submit-class-select').prop('disabled', true);  // Disable submit button
+            appendMessage("Bot: You have selected your choice. Proceeding to the next step.", "bot");
+        }
+
+        // Send the user message and get the bot response
+        function sendMessage() {
+            const userInput = $('#user-input').val().trim();
+            if (userInput) {
+                // Only show the user's message starting from the second submission
+                if (!isFirstMessage) {
+                    appendMessage('You: ' + userInput, 'user');
+                }
+                $('#user-input').val('');  // Clear input field
+
+                // Set the flag to false after the first submission
+                isFirstMessage = false;
+
+                $.post('/chat', {
+                    user_input: userInput,
+                    current_index: currentIndex
+                }, function(data) {
+                    appendMessage('Bot: ' + data.response, 'bot');  // Bot's main response
+
+                    // If questions are available, display them as buttons
+                    if (data.questions.length > 0) {
+                        questionsAvailable = data.questions;
+                        data.questions.forEach((q, i) => {
+                            appendMessage(`<button class="question-btn" data-index="${i + 1}">${i + 1}. ${q}</button>`, "bot");
+                        });
+                        appendMessage("Bot: Choose a number from 1,2,...., or type 'more' for additional questions.", "bot");
+                    }
+
+                    // Update the current question index
+                    currentIndex = data.current_index;
+
+                    // If classes are available, prompt the user to select one
+                    if (data.classes && data.classes.length > 0) {
+                        availableClasses = data.classes;
+                        userChoosingClass = true;
+                        displayClassOptions();
+                    }
+
+                    // Handle session exit
+                    if (data.deactivate) {
+                        $('#user-input').prop('disabled', true);  // Disable input box
+                        $('#send-btn').prop('disabled', true);    // Disable send button
+                        appendMessage('Bot: Session ended. You may close this window.', 'bot');
+                        appendMessage('<button id="reload-btn" class="select-btn">Restart</button>', 'bot');
+                    }
+                });
+            }
+        }
+
+        // Handle restart button
+        $(document).on('click', '#reload-btn', function() {
+            location.reload();  // Reload the page to start a new session
+        });
+
+        // Event listener for sending messages
+        $('#send-btn').click(sendMessage);
+        $('#user-input').keypress(function(e) {
+            if (e.which === 13) sendMessage();  // Trigger on Enter key
+        });
+
+        // Handle file selection submission
+        $(document).on('click', '#submit-select', function() {
+            const selectedIndex = $('#file-select').val();  // Get selected index from dropdown
+            $('#user-input').val(parseInt(selectedIndex) + 1);  // Update input field with file index
+            sendMessage();
+            disableSelection();  // Disable further selection
+        });
+
+        // Handle class selection submission
+        $(document).on('click', '#submit-class-select', function() {
+            const selectedClass = $('#class-select').val();  // Get selected class
+            $('#user-input').val(selectedClass);  // Update input field with selected class
+            sendMessage();
+            disableSelection();  // Disable further selection
+        });
+
+        // Handle question button clicks
+        $(document).on('click', '.question-btn', function() {
+            const questionIndex = $(this).data('index');  // Get the question index from button data
+            $('#user-input').val(questionIndex);  // Populate user input with selected question index
+            sendMessage();
+        });
+
+        // Initial call to display file options
+        displayFileOptions();
+    </script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Chatbot</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .chat-container {
+            width: 450px;
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+        .chat-header {
+            background: #007bff;
+            color: #fff;
+            padding: 15px;
+            border-top-left-radius: 10px;
+            border-top-right-radius: 10px;
+            font-size: 18px;
+            text-align: center;
+        }
+        .chat-box {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            border-bottom: 1px solid #ddd;
+        }
+        .chat-box div {
+            margin-bottom: 10px;
+        }
+        .chat-box .bot {
+            color: #333;
+            background: #e9f5ff;
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .chat-box .user {
+            text-align: right;
+            color: #fff;
+            background: #007bff;
+            padding: 10px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+        .chat-input-area {
+            display: flex;
+            padding: 10px;
+        }
+        .chat-input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            margin-right: 5px;
+            font-size: 16px;
+        }
+        .chat-input-area button {
+            background: #007bff;
+            color: #fff;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .chat-input-area button:hover {
+            background: #0056b3;
+        }
+        .chat-options {
+            margin-top: 10px;
+        }
+        .chat-options button {
+            background: #28a745;
+            color: #fff;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .chat-options button:hover {
+            background: #218838;
+        }
+        .file-btn {
+            background: #17a2b8;
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 5px;
+        }
+        .file-btn:disabled {
+            background: #ddd;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">Interactive Chatbot</div>
+        <div class="chat-box" id="chat-box"></div>
+        <div class="chat-input-area">
+            <input type="text" id="user-input" placeholder="Type here..." />
+            <button id="send-btn">Send</button>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        const files = {{ files|tojson }};  // Files available for selection
+        let currentIndex = 0;  // Current question index
+        let userChoosingFile = true;  // Whether the user is selecting a file
+        let questionsAvailable = [];  // Stores questions displayed by the bot
+
+        // Function to append messages to the chatbox
+        function appendMessage(message, sender) {
+            const messageHTML = `<div class="${sender}">${message}</div>`;
+            $('#chat-box').append(messageHTML);
+            $('#chat-box').scrollTop($('#chat-box')[0].scrollHeight);  // Scroll to bottom
+        }
+
+        // Display file options when the bot starts
+        function displayFileOptions() {
+            appendMessage("Bot: Hello! Please select an option from the list below to proceed:", "bot");
+            files.forEach((file, index) => {
+                appendMessage(`<button class="file-btn" data-index="${index}">${file}</button>`, "bot");
+            });
+        }
+
+        // Disable file selection buttons after one is chosen
+        function disableFileSelection() {
+            $('.file-btn').prop('disabled', true);  // Disable all file selection buttons
+            appendMessage("Bot: You have selected a file. Proceeding to the next step.", "bot");
+        }
+
+        // Send the user message and get the bot response
+        function sendMessage() {
+            const userInput = $('#user-input').val().trim();
+            if (userInput) {
+                appendMessage('You: ' + userInput, 'user');
+                $('#user-input').val('');  // Clear input field
+
+                $.post('/chat', {
+                    user_input: userInput,
+                    current_index: currentIndex
+                }, function(data) {
+                    appendMessage('Bot: ' + data.response, 'bot');  // Bot's main response
+                    
+                    // If questions are available, display them as buttons
+                    if (data.questions.length > 0) {
+                        questionsAvailable = data.questions;
+                        data.questions.forEach((q, i) => {
+                            appendMessage(`<button class="question-btn" data-index="${i + 1}">${i + 1}. ${q}</button>`, "bot");
+                        });
+                        appendMessage("Bot: Choose a number from 1 to 5, or type 'more' for additional questions.", "bot");
+                    }
+
+                    // Update the current question index
+                    currentIndex = data.current_index;
+                });
+            }
+        }
+
+        // Event listener for sending messages
+        $('#send-btn').click(sendMessage);
+        $('#user-input').keypress(function(e) {
+            if (e.which === 13) sendMessage();  // Trigger on Enter key
+        });
+
+        // Handle button clicks dynamically
+        $(document).on('click', '.file-btn', function() {
+            const fileIndex = $(this).data('index') + 1;  // File number
+            $('#user-input').val(fileIndex);  // Simulate typing the file number
+            sendMessage();
+            disableFileSelection();  // Disable file selection after one file is chosen
+        });
+
+        $(document).on('click', '.question-btn', function() {
+            const questionIndex = $(this).data('index');  // Question number
+            $('#user-input').val(questionIndex);  // Simulate typing the question number
+            sendMessage();
+        });
+
+        // Initialize chat with file options
+        $(document).ready(function() {
+            displayFileOptions();
+        });
+    </script>
+</body>
+</html>
