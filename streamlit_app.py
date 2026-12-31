@@ -41,9 +41,9 @@ div[data-testid="stExpander"] summary p{font-size:12px!important;}
 """, unsafe_allow_html=True)
 
 # This app uses only the uploaded WCD CSV data file.
-CSV_FILE = "Women & Child Development Department(1).csv"
+CSV_FILE = "csv_files/Women & Child Development Department(1).csv"
 if not Path(CSV_FILE).exists():
-    CSV_FILE = "Women & Child Development Department.csv"
+    CSV_FILE = "csv_files/Women & Child Development Department.csv"
 
 try:
     data = pd.read_csv(CSV_FILE)
