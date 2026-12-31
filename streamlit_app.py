@@ -48,3 +48,40 @@ if choice:
 
     files = glob.glob(os.path.join("csv_files", "*.csv"))
     frames = []
+    for file in files:
+        try:
+            df = pd.read_csv(file)
+            df.columns = [str(c).strip() for c in df.columns]
+            if "Question" in df.columns and "Answer" in df.columns:
+                df["Source"] = os.path.basename(file)
+                frames.append(df)
+        except Exception:
+            continue
+
+    if frames:
+        data = pd.concat(frames, ignore_index=True)
+        if "Class" in data.columns:
+            categories = ["All categories"] + sorted(data["Class"].dropna().astype(str).unique().tolist())
+            category = st.selectbox("FAQ category", categories)
+            if category != "All categories":
+                data = data[data["Class"].astype(str) == category]
+        question = st.text_input("Ask Neera / Search FAQs", placeholder="Type your question here…")
+        if question:
+            found = data[data["Question"].astype(str).str.contains(question, case=False, na=False)]
+            if found.empty:
+                st.warning("No matching FAQ found. Try different keywords.")
+            else:
+                for _, row in found.head(5).iterrows():
+                    with st.expander(str(row["Question"])):
+                        st.write(str(row["Answer"]))
+        else:
+            st.caption("Frequently asked questions")
+            for _, row in data.head(8).iterrows():
+                with st.expander(str(row["Question"])):
+                    st.write(str(row["Answer"]))
+    else:
+        st.warning("No FAQ CSV found. Place CSV files with Question and Answer columns in the csv_files folder.")
+
+if st.button("‹ Back"):
+    st.rerun()
+st.markdown("</div></div>", unsafe_allow_html=True)
