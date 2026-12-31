@@ -8,7 +8,7 @@ from nltk.stem.lancaster import LancasterStemmer
 app = Flask(__name__)
 
 # Directory containing CSV files
-CSV_DIR = "csv_files"
+CSV_DIR = "csv_files/Women & Child Development Department.csv"
 
 # Initialize tools
 stemmer = LancasterStemmer()
