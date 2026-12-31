@@ -3,157 +3,140 @@ import pandas as pd
 from pathlib import Path
 import re
 
-st.set_page_config(
-    page_title="Neera | Women & Child Development",
-    page_icon="🤝",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
+st.set_page_config(page_title="Neera | WCD Helpdesk", page_icon="🤖", layout="centered")
 
-# ---- Professional WCD citizen-assistance interface ----
 st.markdown("""
 <style>
-:root { --navy:#123a72; --blue:#1769aa; --violet:#5546b8; --ink:#1b2b42; }
-.stApp { background:linear-gradient(180deg,#f3f7fc 0%,#ffffff 45%,#f6f8fc 100%); color:var(--ink); }
-.block-container { max-width:1180px; padding-top:1.25rem; padding-bottom:2rem; }
-header[data-testid="stHeader"] { background:transparent; }
-.brandbar { background:linear-gradient(105deg,#123a72,#1769aa 62%,#5546b8);
-  padding:22px 26px; border-radius:20px; color:white; box-shadow:0 10px 28px #163c701f; }
-.brandline { display:flex; align-items:center; gap:16px; }
-.brandmark { width:58px;height:58px;border-radius:16px;background:#ffffff20;border:1px solid #ffffff50;
-  display:flex;align-items:center;justify-content:center;font-size:30px; }
-.brandtitle {font-size:25px;font-weight:750;line-height:1.2;}
-.branddesc {font-size:14px;opacity:.92;margin-top:5px;}
-.official {font-size:11px;letter-spacing:1.2px;text-transform:uppercase;opacity:.8;margin-bottom:8px;}
-.sectiontitle {font-size:22px;font-weight:700;color:#173c70;margin:4px 0 10px;}
-.subtle {color:#65758b;font-size:14px;}
-.servicecard {background:white;border:1px solid #e2eaf4;border-radius:16px;padding:18px 20px;
-  box-shadow:0 4px 14px #1b41650b; min-height:110px;}
-.serviceicon {font-size:25px;margin-bottom:8px;}
-.chatpanel {background:white;border:1px solid #e2eaf4;border-radius:20px;overflow:hidden;
-  box-shadow:0 12px 35px #163c7014;}
-.chathead {background:#edf4fc;padding:14px 20px;border-bottom:1px solid #dfe9f5;
-  display:flex;align-items:center;gap:12px;color:#173c70;font-weight:700;}
-.botbubble {background:#f0f5fb;border:1px solid #e0eaf5;border-radius:16px 16px 16px 4px;
-  padding:13px 16px;margin:12px 0;max-width:95%;color:#24364d;}
-.userbubble {background:linear-gradient(110deg,#1769aa,#5546b8);color:white;
-  border-radius:16px 16px 4px 16px;padding:12px 16px;margin:12px 0 12px auto;max-width:95%;width:fit-content;}
-.answerbox {background:#fff;border-left:4px solid #1769aa;border-radius:10px;padding:16px 18px;
-  box-shadow:0 3px 12px #1b41650b;line-height:1.65;}
-.footer {text-align:center;color:#718198;font-size:12px;padding:18px 0 4px;}
-div.stButton > button {border-radius:12px;border:1px solid #d9e5f2;font-weight:600;min-height:42px;}
-div[data-testid="stExpander"] {border-radius:12px;border:1px solid #e2eaf4;background:white;}
-@media(max-width:700px){.brandtitle{font-size:20px}.brandbar{padding:18px}.brandmark{width:48px;height:48px}}
+.stApp {background:#f3f6fb;}
+[data-testid="stHeader"]{background:transparent;}
+.block-container{max-width:430px!important;padding:0!important;margin:18px auto 28px!important;}
+section[data-testid="stMain"]{padding:0!important;}
+/* Compact, website-style chatbot card */
+.neera-shell{background:#fff;border:1px solid #dce5f0;border-radius:18px;overflow:hidden;
+ box-shadow:0 12px 32px rgba(24,55,95,.16);}
+.neera-head{background:linear-gradient(115deg,#124c91,#176cb5);color:#fff;padding:15px 16px;
+ display:flex;align-items:center;gap:12px;}
+.neera-logo{height:43px;width:43px;border-radius:50%;background:#fff;color:#145da0;
+ display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0;}
+.neera-name{font-weight:750;font-size:18px;line-height:1.25;}
+.neera-sub{font-size:11px;opacity:.9;margin-top:3px;}
+.neera-body{padding:15px 14px 10px;background:#fff;}
+.botmsg{display:flex;gap:8px;align-items:flex-start;margin:9px 0 15px;}
+.botmini{height:28px;width:28px;border-radius:50%;background:#e8f2fc;display:flex;
+ align-items:center;justify-content:center;flex-shrink:0;font-size:15px;}
+.bubble{background:#f0f5fa;border:1px solid #e2eaf3;border-radius:4px 13px 13px 13px;
+ padding:10px 12px;font-size:13px;line-height:1.5;color:#23374f;}
+.userline{display:flex;justify-content:flex-end;margin:10px 0;}
+.userbubble{background:#1767b0;color:#fff;border-radius:13px 4px 13px 13px;
+ padding:9px 12px;font-size:12px;max-width:85%;}
+.wcd-label{font-size:10px;color:#6c7d91;text-transform:uppercase;letter-spacing:.7px;
+ font-weight:700;margin:10px 0 7px;}
+.neera-foot{background:#f5f8fc;border-top:1px solid #e3eaf3;padding:11px 14px;
+ text-align:center;color:#687a91;font-size:10px;}
+div[data-testid="stSelectbox"] label,div[data-testid="stTextInput"] label{font-size:12px;color:#435872;}
+div.stButton>button{width:100%;text-align:left;border:1px solid #dce6f1;background:#fff;
+ color:#23405f;border-radius:11px;padding:9px 11px;font-size:12px;min-height:39px;}
+div.stButton>button:hover{border-color:#1767b0;background:#f0f7ff;color:#124c91;}
+div[data-testid="stExpander"]{border:1px solid #dce6f1;border-radius:10px;background:white;}
+div[data-testid="stExpander"] summary p{font-size:12px!important;}
+.stCaption{font-size:10px;}
+@media(max-width:500px){.block-container{max-width:100%!important;margin:0!important;}
+.neera-shell{border-radius:0;border-left:0;border-right:0;min-height:90vh;}}
 </style>
 """, unsafe_allow_html=True)
 
 st.markdown("""
-<div class="brandbar">
-  <div class="official">Government of NCT of Delhi · Citizen Support</div>
-  <div class="brandline">
-    <div class="brandmark">🤝</div>
+<div class="neera-shell">
+  <div class="neera-head">
+    <div class="neera-logo">🤖</div>
     <div>
-      <div class="brandtitle">Neera</div>
-      <div class="branddesc">Women &amp; Child Development Department · Digital Helpdesk</div>
-      <div class="branddesc">Your guide to departmental schemes, services and frequently asked questions</div>
+      <div class="neera-name">Neera</div>
+      <div class="neera-sub">WCD Department · Citizen Helpdesk</div>
+      <div class="neera-sub">● Online assistance · 24×7</div>
     </div>
+  </div>
+  <div class="neera-body">
+    <div class="botmsg"><div class="botmini">🤖</div><div class="bubble">
+    Namaste! Welcome to the Women &amp; Child Development Department, Delhi.<br>
+    How may I assist you today?</div></div>
   </div>
 </div>
 """, unsafe_allow_html=True)
 
-st.write("")
-left, right = st.columns([0.9, 1.45], gap="large")
-
-# Read WCD FAQ CSV from repository; supports csv_files folder or project root.
-candidate_files = [
-    Path("csv_files") / "Women & Child Development Department.csv",
+# Load the uploaded department FAQ file from repository root or csv_files/
+possible = [
     Path("Women & Child Development Department.csv"),
+    Path("csv_files") / "Women & Child Development Department.csv",
 ]
-csv_path = next((p for p in candidate_files if p.exists()), None)
-data = pd.DataFrame()
+csv_path = next((p for p in possible if p.exists()), None)
+faq = pd.DataFrame()
 
 if csv_path:
     try:
-        data = pd.read_csv(csv_path)
-        data.columns = [str(c).strip() for c in data.columns]
-    except Exception as e:
-        st.error(f"Unable to read the WCD FAQ file: {e}")
+        faq = pd.read_csv(csv_path)
+        faq.columns = [str(c).strip() for c in faq.columns]
+    except Exception:
+        faq = pd.DataFrame()
 else:
-    # Also accept any department FAQ CSV placed in csv_files.
     folder = Path("csv_files")
     if folder.exists():
         for p in folder.glob("*.csv"):
             try:
-                tmp = pd.read_csv(p)
-                tmp.columns = [str(c).strip() for c in tmp.columns]
-                if {"Question", "Answer"}.issubset(tmp.columns):
-                    data = tmp
-                    csv_path = p
+                df = pd.read_csv(p)
+                df.columns = [str(c).strip() for c in df.columns]
+                if {"Question", "Answer"}.issubset(df.columns):
+                    faq, csv_path = df, p
                     break
             except Exception:
-                continue
+                pass
 
-with left:
-    st.markdown('<div class="sectiontitle">Welcome to Neera</div>', unsafe_allow_html=True)
-    st.markdown('<div class="subtle">A digital information assistant for women, children, families and citizens.</div>', unsafe_allow_html=True)
-    st.write("")
-    st.markdown("""
-    <div class="servicecard"><div class="serviceicon">👩‍👧‍👦</div><b>Women &amp; Child Welfare</b><br>
-    <span class="subtle">Explore scheme information and citizen guidance.</span></div>
-    """, unsafe_allow_html=True)
-    st.write("")
-    st.markdown("""
-    <div class="servicecard"><div class="serviceicon">📋</div><b>Scheme FAQs</b><br>
-    <span class="subtle">Find answers about eligibility, documents and benefits.</span></div>
-    """, unsafe_allow_html=True)
-    st.write("")
-    st.markdown("""
-    <div class="servicecard"><div class="serviceicon">🔎</div><b>Quick Search</b><br>
-    <span class="subtle">Search the department's published FAQ information.</span></div>
-    """, unsafe_allow_html=True)
-    st.caption("Information assistant · Available 24×7")
+st.markdown('<div class="wcd-label">Choose a service</div>', unsafe_allow_html=True)
+service = st.selectbox(
+    "Service",
+    ["Select a service", "Department Schemes & Benefits", "Women Welfare", "Child Welfare",
+     "Eligibility & Required Documents", "Application / Process Information", "General FAQ"],
+    label_visibility="collapsed",
+)
+if service != "Select a service":
+    st.markdown(f'<div class="userline"><div class="userbubble">{service}</div></div>', unsafe_allow_html=True)
+    st.markdown('<div class="botmsg"><div class="botmini">🤖</div><div class="bubble">Please choose a topic or search your question below.</div></div>', unsafe_allow_html=True)
 
-with right:
-    st.markdown('<div class="chatpanel">', unsafe_allow_html=True)
-    st.markdown('<div class="chathead">🤖 &nbsp; Neera <span style="font-weight:400;color:#65758b">| WCD Helpdesk</span></div>', unsafe_allow_html=True)
-    st.markdown('<div style="padding:18px 22px 8px"><div class="botbubble">Namaste! Welcome to the Women &amp; Child Development Department helpdesk.<br><br>Please select a scheme or search a question to find information from the department FAQ.</div></div>', unsafe_allow_html=True)
+if not faq.empty and {"Question", "Answer"}.issubset(faq.columns):
+    filtered = faq.copy()
+    if "Class" in filtered.columns and service not in ["Select a service", "General FAQ"]:
+        # Match the selected service against category labels where possible.
+        terms = service.lower().split()
+        matched = filtered[filtered["Class"].astype(str).str.lower().apply(
+            lambda x: any(t in x for t in terms if len(t) > 3))]
+        if not matched.empty:
+            filtered = matched
 
-    if not data.empty and {"Question", "Answer"}.issubset(data.columns):
-        if "Class" in data.columns:
-            classes = sorted(data["Class"].dropna().astype(str).unique().tolist())
-            scheme = st.selectbox("Choose a scheme / topic", ["All schemes and topics"] + classes)
-            filtered = data if scheme == "All schemes and topics" else data[data["Class"].astype(str) == scheme]
+    query = st.text_input("Search", placeholder="Type your question or keyword…", label_visibility="collapsed")
+    if query.strip():
+        q = query.strip()
+        mask = filtered["Question"].astype(str).str.contains(q, case=False, regex=False, na=False)
+        if not mask.any():
+            terms = [x for x in re.split(r"\\s+", q) if len(x) > 2]
+            mask = filtered["Question"].astype(str).apply(lambda x: any(t.lower() in x.lower() for t in terms))
+        results = filtered[mask].head(8)
+        st.markdown('<div class="botmsg"><div class="botmini">🤖</div><div class="bubble">Here are the matching FAQs:</div></div>', unsafe_allow_html=True)
+        if results.empty:
+            st.info("No matching question found. Try another keyword.")
         else:
-            filtered = data
-
-        query = st.text_input("Search FAQs", placeholder="Type a question or keyword…", label_visibility="visible")
-        if query.strip():
-            words = [w for w in re.split(r"\s+", query.strip()) if len(w) > 1]
-            mask = filtered["Question"].astype(str).str.contains(query, case=False, na=False, regex=False)
-            if not mask.any() and words:
-                mask = filtered["Question"].astype(str).apply(
-                    lambda s: any(w.lower() in s.lower() for w in words)
-                )
-            results = filtered[mask].head(10)
-            if results.empty:
-                st.info("No close FAQ match found. Try a shorter keyword or select a scheme.")
-            else:
-                st.markdown('<div class="botbubble">Here are the FAQ results matching your search:</div>', unsafe_allow_html=True)
-                for _, row in results.iterrows():
-                    with st.expander(str(row["Question"])):
-                        st.markdown('<div class="answerbox">', unsafe_allow_html=True)
-                        st.write(str(row["Answer"]))
-                        st.markdown("</div>", unsafe_allow_html=True)
-        else:
-            st.markdown('<div class="subtle">Popular questions from the selected topic</div>', unsafe_allow_html=True)
-            for _, row in filtered.head(5).iterrows():
+            for _, row in results.iterrows():
                 with st.expander(str(row["Question"])):
                     st.write(str(row["Answer"]))
-        st.caption(f"{len(data)} FAQ entries loaded from department data.")
     else:
-        st.warning("FAQ data not found or CSV columns are not in the expected format. The file should contain Question, Answer and optionally Class columns.")
+        st.markdown('<div class="wcd-label">Frequently asked questions</div>', unsafe_allow_html=True)
+        for _, row in filtered.head(6).iterrows():
+            with st.expander(str(row["Question"])):
+                st.write(str(row["Answer"]))
+else:
+    st.warning("WCD FAQ CSV not found. Add it to the project root or csv_files folder. Required columns: Question and Answer.")
 
-    st.markdown('<div class="footer">Official information assistant concept · Women &amp; Child Development Department, GNCTD</div>', unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
-
-st.caption("Neera provides information based on the department FAQ dataset. For official decisions, please confirm details with the concerned department.")
+st.markdown("""
+<div class="neera-foot">
+  Women &amp; Child Development Department, GNCTD<br>
+  Neera Digital Helpdesk · Information based on departmental FAQs
+</div>
+""", unsafe_allow_html=True)
